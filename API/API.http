@@ -1,6 +1,41 @@
-@API_HostAddress = http://localhost:5166
-
-GET {{API_HostAddress}}/weatherforecast/
-Accept: application/json
+@host = https://localhost:7106
+@registrationId = 1
+@studentId = 1
 
 ###
+GET {{host}}/api/Registration
+
+###
+POST {{host}}/api/Registration
+Content-Type: application/json
+
+{
+    "studentId": 1,
+    "courseId": 1,
+    "semesterId": 1
+}
+
+###
+POST {{host}}/api/Registration
+Content-Type: application/json
+
+{
+    "studentId": 1,
+    "courseId": 2,
+    "semesterId": 1
+}
+
+###
+GET {{host}}/api/Registration
+
+###
+GET {{host}}/api/Registration/{{registrationId}}
+
+###
+GET {{host}}/api/Registration/student/{{studentId}}
+
+###
+DELETE {{host}}/api/Registration/{{registrationId}}
+
+###
+GET {{host}}/api/Registration/{{registrationId}}
