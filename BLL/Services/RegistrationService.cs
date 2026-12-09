@@ -1,167 +1,140 @@
-﻿using AutoMapper;
-using UMS.BLL.ApiResults;
+﻿
+using BLL.Interfaces;
+using DAL.Interfaces;
+
 using UMS.BLL.Dto;
 using UMS.DAL.Models;
-using UMS.DAL.Repositories;
 
-namespace UMS.BLL.Services
+namespace BLL.Services;
+
+public class RegistrationService : IRegistrationService
 {
-    public class RegistrationService : IRegistrationService
+    private readonly IRegistrationRepository _repository;
+
+    public RegistrationService(
+        IRegistrationRepository repository)
     {
-        private readonly IRegistrationRepository _repository;
-        private readonly IMapper _mapper;
+        _repository = repository;
+    }
 
-        public RegistrationService(
-            IRegistrationRepository repository,
-            IMapper mapper)
+    private RegistrationResponseDto Map(Registration r)
+    {
+        return new RegistrationResponseDto
         {
-            _repository = repository;
-            _mapper = mapper;
+            Id = r.Id,
+
+            StudentId = r.StudentId,
+            StudentName = r.Student.Name,
+
+            CourseId = r.CourseId,
+            CourseName = r.Course.Name,
+
+            SemesterId = r.SemesterId,
+            SemesterName = r.Semester.Name
+        };
+    }
+
+    public async Task<List<RegistrationResponseDto>>
+        GetAllAsync()
+    {
+        var registrations =
+            await _repository.GetAllAsync();
+
+        return registrations.Select(r => Map(r)).ToList();
+    }
+
+    public async Task<RegistrationResponseDto?>
+        GetByIdAsync(int id)
+    {
+        var registration =
+            await _repository.GetByIdAsync(id);
+
+        if (registration == null)
+            return null;
+
+        return Map(registration);
+    }
+
+    public async Task<List<RegistrationResponseDto>>
+        GetByStudentAsync(int studentId)
+    {
+        var registrations =
+            await _repository.GetByStudentAsync(studentId);
+
+        return registrations.Select(r => Map(r)).ToList();
+    }
+
+    public async Task<RegistrationResponseDto?> SaveAsync(
+        RegistrationRequestDto dto)
+    {
+        if (dto.Id < 0)
+            throw new ArgumentException("Invalid ID");
+
+        Registration registration;
+
+        // Create
+        if (dto.Id == 0)
+        {
+            registration = new Registration();
         }
 
-        public async Task<ApiResponse> GetAll()
+        // Update
+        else
         {
-            var registrations = await _repository.GetAll();
+            var existing =
+                await _repository.FindAsync(dto.Id);
 
-            if (!registrations.Any())
-            {
-                return new ApiResponse(
-                    null,
-                    "No registrations",
-                    ApiResponseCode.NoContent);
-            }
+            if (existing == null)
+                return null;
 
-            var data = _mapper.Map<
-                List<RegistrationResponseDto>>(registrations);
-
-            return new ApiResponse(
-                data,
-                "Success",
-                ApiResponseCode.Success);
+            registration = existing;
         }
 
-        public async Task<ApiResponse> GetById(int id)
+        bool valid = await _repository.ReferencesExistAsync(
+            dto.StudentId,
+            dto.CourseId,
+            dto.SemesterId);
+
+        if (!valid)
         {
-            var registration =
-                await _repository.GetById(id);
-
-            if (registration == null)
-            {
-                return new ApiResponse(
-                    null,
-                    "Registration not found",
-                    ApiResponseCode.NotFound);
-            }
-
-            var data = _mapper.Map<
-                RegistrationResponseDto>(registration);
-
-            return new ApiResponse(
-                data,
-                "Success",
-                ApiResponseCode.Success);
+            throw new ArgumentException(
+                "Invalid student, course or semester");
         }
 
-        public async Task<ApiResponse> GetByStudent(int studentId)
+        bool exists = await _repository.ExistsAsync(
+            dto.StudentId,
+            dto.CourseId,
+            dto.SemesterId,
+            dto.Id);
+
+        if (exists)
         {
-            if (!await _repository.StudentExists(studentId))
-            {
-                return new ApiResponse(
-                    null,
-                    "Student not found",
-                    ApiResponseCode.NotFound);
-            }
-
-            var registrations =
-                await _repository.GetByStudent(studentId);
-
-            if (!registrations.Any())
-            {
-                return new ApiResponse(
-                    null,
-                    "No registrations",
-                    ApiResponseCode.NoContent);
-            }
-
-            var data = _mapper.Map<
-                List<RegistrationResponseDto>>(registrations);
-
-            return new ApiResponse(
-                data,
-                "Success",
-                ApiResponseCode.Success);
+            throw new InvalidOperationException(
+                "Student is already registered");
         }
 
-        public async Task<ApiResponse> Add(
-            RegistrationRequestDto dto)
-        {
-            if (!await _repository.StudentExists(dto.StudentId))
-            {
-                return new ApiResponse(
-                    null,
-                    "Student does not exist",
-                    ApiResponseCode.BadRequest);
-            }
+        registration.StudentId = dto.StudentId;
+        registration.CourseId = dto.CourseId;
+        registration.SemesterId = dto.SemesterId;
 
-            if (!await _repository.CourseExists(dto.CourseId))
-            {
-                return new ApiResponse(
-                    null,
-                    "Course does not exist",
-                    ApiResponseCode.BadRequest);
-            }
+        await _repository.SaveAsync(registration);
 
-            if (!await _repository.SemesterExists(dto.SemesterId))
-            {
-                return new ApiResponse(
-                    null,
-                    "Semester does not exist",
-                    ApiResponseCode.BadRequest);
-            }
+        var result = await _repository.GetByIdAsync(
+            registration.Id);
 
-            var registration =
-                _mapper.Map<Registration>(dto);
+        return result == null ? null : Map(result);
+    }
 
-            if (await _repository.RegistrationExists(registration))
-            {
-                return new ApiResponse(
-                    null,
-                    "Student already registered",
-                    ApiResponseCode.BadRequest);
-            }
+    public async Task<bool> DeleteAsync(int id)
+    {
+        var registration =
+            await _repository.FindAsync(id);
 
-            await _repository.Add(registration);
+        if (registration == null)
+            return false;
 
-            var result = await _repository.GetById(registration.Id);
+        await _repository.DeleteAsync(registration);
 
-            var data = _mapper.Map<
-                RegistrationResponseDto>(result);
-
-            return new ApiResponse(
-                data,
-                "Registration created",
-                ApiResponseCode.Created);
-        }
-
-        public async Task<ApiResponse> Delete(int id)
-        {
-            var registration =
-                await _repository.GetById(id);
-
-            if (registration == null)
-            {
-                return new ApiResponse(
-                    null,
-                    "Registration not found",
-                    ApiResponseCode.NotFound);
-            }
-
-            await _repository.Delete(registration);
-
-            return new ApiResponse(
-                null,
-                "Registration deleted",
-                ApiResponseCode.NoContent);
-        }
+        return true;
     }
 }

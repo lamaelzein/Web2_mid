@@ -1,29 +1,27 @@
-﻿using UMS.DAL.Models;
+﻿
+using UMS.DAL.Models;
 
-namespace UMS.DAL.Repositories
+namespace DAL.Interfaces;
+
+public interface IRegistrationRepository
 {
-    public interface IRegistrationRepository
-    {
-        Task<List<Registration>> GetAll();
+    Task<List<Registration>> GetAllAsync();
 
-        Task<Registration?> GetById(int id);
+    Task<Registration?> GetByIdAsync(int id);
 
-        Task<List<Registration>> GetByStudent(
-            int studentId);
+    Task<List<Registration>> GetByStudentAsync(
+        int studentId);
 
-        Task<bool> StudentExists(int id);
+    Task<Registration?> FindAsync(int id);
 
-        Task<bool> CourseExists(int id);
+    Task SaveAsync(Registration registration);
 
-        Task<bool> SemesterExists(int id);
+    Task DeleteAsync(Registration registration);
 
-        Task<bool> RegistrationExists(
-            Registration registration);
+    Task<bool> ReferencesExistAsync(
+        int studentId, int courseId, int semesterId);
 
-        Task Add(Registration registration);
-
-        Task Delete(Registration registration);
-
-        Task Save();
-    }
+    Task<bool> ExistsAsync(
+        int studentId, int courseId,
+        int semesterId, int id);
 }

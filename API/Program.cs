@@ -1,9 +1,13 @@
+using BLL.Interfaces;
+using BLL.Services;
+using DAL.Interfaces;
+using DAL.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
-using UMS.DAL.Data;
-using UMS.DAL.Repositories;
-using UMS.BLL.Services;
 using UMS.BLL.Mapping;
+
+using UMS.DAL.Data;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -22,11 +26,12 @@ builder.Services.AddAutoMapper(
     cfg => { }, typeof(MappingProfile));
 
 builder.Services.AddScoped<
-    IRegistrationRepository, RegistrationRepository>();
+    IRegistrationRepository,
+    RegistrationRepository>();
 
 builder.Services.AddScoped<
-    IRegistrationService, RegistrationService>();
-
+    IRegistrationService,
+    RegistrationService>();
 var app = builder.Build();
 
 app.UseExceptionHandler();

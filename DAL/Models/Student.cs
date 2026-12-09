@@ -9,5 +9,6 @@ namespace UMS.DAL.Models
 
         public List<Registration> Registrations
         { get; set; } = new();
+        public string Name { get; set; }
     }
 }

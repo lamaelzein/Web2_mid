@@ -1,19 +1,19 @@
-﻿using UMS.BLL.ApiResults;
+﻿
 using UMS.BLL.Dto;
 
-namespace UMS.BLL.Services
+namespace BLL.Interfaces;
+
+public interface IRegistrationService
 {
-    public interface IRegistrationService
-    {
-        Task<ApiResponse> GetAll();
+    Task<List<RegistrationResponseDto>> GetAllAsync();
 
-        Task<ApiResponse> GetById(int id);
+    Task<RegistrationResponseDto?> GetByIdAsync(int id);
 
-        Task<ApiResponse> GetByStudent(int studentId);
+    Task<List<RegistrationResponseDto>> GetByStudentAsync(
+        int studentId);
 
-        Task<ApiResponse> Add(
-            RegistrationRequestDto dto);
+    Task<RegistrationResponseDto?> SaveAsync(
+        RegistrationRequestDto dto);
 
-        Task<ApiResponse> Delete(int id);
-    }
+    Task<bool> DeleteAsync(int id);
 }

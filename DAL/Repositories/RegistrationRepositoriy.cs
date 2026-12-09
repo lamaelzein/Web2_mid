@@ -1,101 +1,95 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿
+using DAL.Interfaces;
+
+using Microsoft.EntityFrameworkCore;
 using UMS.DAL.Data;
 using UMS.DAL.Models;
 
-namespace UMS.DAL.Repositories
+namespace DAL.Repositories;
+
+public class RegistrationRepository
+    : IRegistrationRepository
 {
-    public class RegistrationRepository
-        : IRegistrationRepository
+    private readonly AppDbContext _context;
+
+    public RegistrationRepository(AppDbContext context)
     {
-        private readonly AppDbContext _context;
+        _context = context;
+    }
 
-        public RegistrationRepository(
-            AppDbContext context)
+    private IQueryable<Registration> GetQuery()
+    {
+        return _context.Registrations
+            .AsNoTracking()
+            .Include(r => r.Student)
+            .Include(r => r.Course)
+            .Include(r => r.Semester);
+    }
+
+    public async Task<List<Registration>> GetAllAsync()
+    {
+        return await GetQuery().ToListAsync();
+    }
+
+    public async Task<Registration?> GetByIdAsync(int id)
+    {
+        return await GetQuery().FirstOrDefaultAsync(r => r.Id == id);
+    }
+
+    public async Task<List<Registration>> GetByStudentAsync(
+        int studentId)
+    {
+        return await GetQuery()
+            .Where(r => r.StudentId == studentId)
+            .ToListAsync();
+    }
+
+    public async Task<Registration?> FindAsync(int id)
+    {
+        return await _context.Registrations.FindAsync(id);
+    }
+
+    public async Task SaveAsync(Registration registration)
+    {
+        if (registration.Id == 0)
         {
-            _context = context;
+            await _context.Registrations
+                .AddAsync(registration);
+        }
+        else
+        {
+            _context.Registrations.Update(registration);
         }
 
-        public async Task<List<Registration>> GetAll()
-        {
-            return await _context.Registrations
-                .Include(r => r.Student)
-                .Include(r => r.Course)
-                .Include(r => r.Semester)
-                .AsNoTracking()
-                .ToListAsync();
-        }
+        await _context.SaveChangesAsync();
+    }
 
-        public async Task<Registration?> GetById(int id)
-        {
-            return await _context.Registrations
-                .Include(r => r.Student)
-                .Include(r => r.Course)
-                .Include(r => r.Semester)
-                .FirstOrDefaultAsync(r => r.Id == id);
-        }
+    public async Task DeleteAsync(Registration registration)
+    {
+        _context.Registrations.Remove(registration);
 
-        public async Task<List<Registration>> GetByStudent(
-            int studentId)
-        {
-            return await _context.Registrations
-                .Include(r => r.Student)
-                .Include(r => r.Course)
-                .Include(r => r.Semester)
-                .Where(r => r.StudentId == studentId)
-                .AsNoTracking()
-                .ToListAsync();
-        }
+        await _context.SaveChangesAsync();
+    }
 
-        public async Task<bool> StudentExists(int id)
-        {
-            return await _context.Students
-                .AnyAsync(s => s.Id == id);
-        }
+    public async Task<bool> ReferencesExistAsync(
+        int studentId, int courseId, int semesterId)
+    {
+        return await _context.Students
+                   .AnyAsync(s => s.Id == studentId)
+            && await _context.Courses
+                   .AnyAsync(c => c.Id == courseId)
+            && await _context.Semesters
+                   .AnyAsync(s => s.Id == semesterId);
+    }
 
-        public async Task<bool> CourseExists(int id)
-        {
-            return await _context.Courses
-                .AnyAsync(c => c.Id == id);
-        }
-
-        public async Task<bool> SemesterExists(int id)
-        {
-            return await _context.Semesters
-                .AnyAsync(s => s.Id == id);
-        }
-
-        public async Task<bool> RegistrationExists(
-            Registration registration)
-        {
-            return await _context.Registrations.AnyAsync(r =>
-                r.StudentId == registration.StudentId &&
-                r.CourseId == registration.CourseId &&
-                r.SemesterId == registration.SemesterId);
-        }
-
-        public async Task Add(Registration registration)
-        {
-            _context.Registrations.Add(registration);
-            await Save();
-        }
-
-        public async Task Delete(Registration registration)
-        {
-            _context.Registrations.Remove(registration);
-            await Save();
-        }
-
-        public async Task Save()
-        {
-            try
-            {
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateException ex)
-            {
-                throw new InvalidOperationException(
-                    "Database save failed", ex);
-            }
-        }
+    public async Task<bool> ExistsAsync(
+        int studentId, int courseId,
+        int semesterId, int id)
+    {
+        return await _context.Registrations.AnyAsync(r =>
+            r.StudentId == studentId &&
+            r.CourseId == courseId &&
+            r.SemesterId == semesterId &&
+            r.Id != id);
     }
 }

@@ -1,96 +1,143 @@
-﻿using Microsoft.AspNetCore.Mvc;
-using UMS.BLL.ApiResults;
+﻿
+using BLL.Interfaces;
+using Microsoft.AspNetCore.Mvc;
 using UMS.BLL.Dto;
-using UMS.BLL.Services;
 
-namespace API.Controllers
+namespace API.Controllers;
+
+[Route("api/[controller]")]
+[ApiController]
+public class RegistrationController : ControllerBase
 {
-    [Route("api/[controller]")]
-    [ApiController]
-    public class RegistrationController : ControllerBase
+    private readonly IRegistrationService _service;
+
+    public RegistrationController(
+        IRegistrationService service)
     {
-        private readonly IRegistrationService _service;
+        _service = service;
+    }
 
-        public RegistrationController(
-            IRegistrationService service)
+    [HttpGet]
+    public async Task<IActionResult> GetAll()
+    {
+        var result = await _service.GetAllAsync();
+
+        return Ok(new
         {
-            _service = service;
+            status = 200,
+            message = "Success",
+            data = result
+        });
+    }
+
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetById(int id)
+    {
+        var result = await _service.GetByIdAsync(id);
+
+        if (result == null)
+        {
+            return NotFound(new
+            {
+                status = 404,
+                message = "Registration not found"
+            });
         }
 
-        [HttpGet]
-        public async Task<IActionResult> GetAll()
+        return Ok(new
         {
-            var response = await _service.GetAll();
+            status = 200,
+            message = "Success",
+            data = result
+        });
+    }
 
-            if (response.Status ==
-                ApiResponseCode.NoContent)
+    [HttpGet("student/{studentId}")]
+    public async Task<IActionResult> GetByStudent(
+        int studentId)
+    {
+        var result =
+            await _service.GetByStudentAsync(studentId);
+
+        return Ok(new
+        {
+            status = 200,
+            message = "Success",
+            data = result
+        });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Save(
+        RegistrationRequestDto dto)
+    {
+        try
+        {
+            var result = await _service.SaveAsync(dto);
+
+            if (result == null)
             {
-                return NoContent();
+                return NotFound(new
+                {
+                    status = 404,
+                    message = "Registration not found"
+                });
             }
 
-            return StatusCode(
-                (int)response.Status, response);
-        }
-
-        [HttpGet("{id}")]
-        public async Task<IActionResult> GetById(int id)
-        {
-            var response = await _service.GetById(id);
-
-            return StatusCode(
-                (int)response.Status, response);
-        }
-
-        [HttpGet("student/{studentId}")]
-        public async Task<IActionResult> GetByStudent(
-            int studentId)
-        {
-            var response =
-                await _service.GetByStudent(studentId);
-
-            if (response.Status ==
-                ApiResponseCode.NoContent)
-            {
-                return NoContent();
-            }
-
-            return StatusCode(
-                (int)response.Status, response);
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> Add(
-            RegistrationRequestDto dto)
-        {
-            var response = await _service.Add(dto);
-
-            if (response.Status ==
-                ApiResponseCode.Created &&
-                response.Data is RegistrationResponseDto data)
+            // Create
+            if (dto.Id == 0)
             {
                 return CreatedAtAction(
                     nameof(GetById),
-                    new { id = data.Id },
-                    response);
+                    new { id = result.Id },
+                    new
+                    {
+                        status = 201,
+                        message = "Registration created",
+                        data = result
+                    });
             }
 
-            return StatusCode(
-                (int)response.Status, response);
-        }
-
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> Delete(int id)
-        {
-            var response = await _service.Delete(id);
-
-            if (response.Status ==
-                ApiResponseCode.NoContent)
+            // Update
+            return Ok(new
             {
-                return NoContent();
-            }
-
-            return StatusCode(
-                (int)response.Status, response);
+                status = 200,
+                message = "Registration updated",
+                data = result
+            });
         }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new
+            {
+                status = 400,
+                message = ex.Message
+            });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new
+            {
+                status = 409,
+                message = ex.Message
+            });
+        }
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> Delete(int id)
+    {
+        bool result = await _service.DeleteAsync(id);
+
+        if (!result)
+        {
+            return NotFound(new
+            {
+                status = 404,
+                message = "Registration not found"
+            });
+        }
+
+        return NoContent();
     }
 }
