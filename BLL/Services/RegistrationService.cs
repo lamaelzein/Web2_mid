@@ -1,38 +1,22 @@
-﻿using UMS.BLL.ApiResults;
+﻿using AutoMapper;
+using UMS.BLL.ApiResults;
 using UMS.BLL.Dto;
 using UMS.DAL.Models;
 using UMS.DAL.Repositories;
 
 namespace UMS.BLL.Services
 {
-    public class RegistrationService
-        : IRegistrationService
+    public class RegistrationService : IRegistrationService
     {
-        private readonly IRegistrationRepository
-            _repository;
+        private readonly IRegistrationRepository _repository;
+        private readonly IMapper _mapper;
 
         public RegistrationService(
-            IRegistrationRepository repository)
+            IRegistrationRepository repository,
+            IMapper mapper)
         {
             _repository = repository;
-        }
-
-        private RegistrationResponseDto Map(
-            Registration registration)
-        {
-            return new RegistrationResponseDto
-            {
-                Id = registration.Id,
-                StudentId = registration.StudentId,
-                StudentName = registration.Student.Fname
-                    + " " + registration.Student.Lname,
-
-                CourseId = registration.CourseId,
-                CourseName = registration.Course.Name,
-
-                SemesterId = registration.SemesterId,
-                SemesterName = registration.Semester.Name
-            };
+            _mapper = mapper;
         }
 
         public async Task<ApiResponse> GetAll()
@@ -47,8 +31,8 @@ namespace UMS.BLL.Services
                     ApiResponseCode.NoContent);
             }
 
-            var data = registrations.Select(r => Map(r))
-                .ToList();
+            var data = _mapper.Map<
+                List<RegistrationResponseDto>>(registrations);
 
             return new ApiResponse(
                 data,
@@ -69,14 +53,16 @@ namespace UMS.BLL.Services
                     ApiResponseCode.NotFound);
             }
 
+            var data = _mapper.Map<
+                RegistrationResponseDto>(registration);
+
             return new ApiResponse(
-                Map(registration),
+                data,
                 "Success",
                 ApiResponseCode.Success);
         }
 
-        public async Task<ApiResponse> GetByStudent(
-            int studentId)
+        public async Task<ApiResponse> GetByStudent(int studentId)
         {
             if (!await _repository.StudentExists(studentId))
             {
@@ -97,8 +83,8 @@ namespace UMS.BLL.Services
                     ApiResponseCode.NoContent);
             }
 
-            var data = registrations.Select(r => Map(r))
-                .ToList();
+            var data = _mapper.Map<
+                List<RegistrationResponseDto>>(registrations);
 
             return new ApiResponse(
                 data,
@@ -109,8 +95,7 @@ namespace UMS.BLL.Services
         public async Task<ApiResponse> Add(
             RegistrationRequestDto dto)
         {
-            if (!await _repository.StudentExists(
-                dto.StudentId))
+            if (!await _repository.StudentExists(dto.StudentId))
             {
                 return new ApiResponse(
                     null,
@@ -118,8 +103,7 @@ namespace UMS.BLL.Services
                     ApiResponseCode.BadRequest);
             }
 
-            if (!await _repository.CourseExists(
-                dto.CourseId))
+            if (!await _repository.CourseExists(dto.CourseId))
             {
                 return new ApiResponse(
                     null,
@@ -127,8 +111,7 @@ namespace UMS.BLL.Services
                     ApiResponseCode.BadRequest);
             }
 
-            if (!await _repository.SemesterExists(
-                dto.SemesterId))
+            if (!await _repository.SemesterExists(dto.SemesterId))
             {
                 return new ApiResponse(
                     null,
@@ -136,15 +119,10 @@ namespace UMS.BLL.Services
                     ApiResponseCode.BadRequest);
             }
 
-            var registration = new Registration
-            {
-                StudentId = dto.StudentId,
-                CourseId = dto.CourseId,
-                SemesterId = dto.SemesterId
-            };
+            var registration =
+                _mapper.Map<Registration>(dto);
 
-            if (await _repository.RegistrationExists(
-                registration))
+            if (await _repository.RegistrationExists(registration))
             {
                 return new ApiResponse(
                     null,
@@ -154,11 +132,13 @@ namespace UMS.BLL.Services
 
             await _repository.Add(registration);
 
-            var result = await _repository.GetById(
-                registration.Id);
+            var result = await _repository.GetById(registration.Id);
+
+            var data = _mapper.Map<
+                RegistrationResponseDto>(result);
 
             return new ApiResponse(
-                Map(result!),
+                data,
                 "Registration created",
                 ApiResponseCode.Created);
         }

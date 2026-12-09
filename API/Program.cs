@@ -3,6 +3,7 @@ using Scalar.AspNetCore;
 using UMS.DAL.Data;
 using UMS.DAL.Repositories;
 using UMS.BLL.Services;
+using UMS.BLL.Mapping;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,6 +17,9 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString(
             "DefaultConnection")));
+
+builder.Services.AddAutoMapper(
+    cfg => { }, typeof(MappingProfile));
 
 builder.Services.AddScoped<
     IRegistrationRepository, RegistrationRepository>();
