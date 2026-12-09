@@ -1,3 +1,5 @@
 <Solution>
   <Project Path="API/API.csproj" />
+  <Project Path="BLL/BLL.csproj" Id="f7fd1885-94ac-4d36-810f-e538132c4f80" />
+  <Project Path="DAL/DAL.csproj" Id="7c350245-fac5-4fc0-bee2-9f64289b6bec" />
 </Solution>
